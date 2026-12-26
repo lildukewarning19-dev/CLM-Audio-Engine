@@ -13,8 +13,10 @@ No virtual audio cable or external Equalizer APO is part of the native design.
 ## Important: current status
 
 **Version 0.3.5 is development source, not an audio installer.**
-The HS80 active render and capture topology was observed; the speaker-targeted
-binding template remains incomplete pending preservation review and signing.
+The HS80 active render and capture topology was observed. The speaker-targeted
+candidate retains the six factory effect properties confirmed from source and
+adds a separate CLM endpoint effect. Live graph, existing preferences, official
+publisher and signature remain unverified.
 No device-specific package has been qualified or signed. The included
 `.inf.template` files are intentionally non-installable. Do not register the
 DLL or install the prototype, and do not change Secure Boot or other Windows
