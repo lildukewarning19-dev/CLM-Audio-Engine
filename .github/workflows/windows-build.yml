@@ -19,6 +19,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tests/test_review_gate.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/test_signed_return_gate.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python deployment/review_gate.py --expect-pending
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile and run tests without installing an APO
