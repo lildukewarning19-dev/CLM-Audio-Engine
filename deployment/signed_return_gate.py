@@ -92,7 +92,7 @@ def exact_layout(root, paths):
     if found != expected:
         raise ValueError("incomplete exact package layout")
 
-def pe_body(blob, signed):
+def pe_body(blob, signed, expect_dll=True):
     """Strict x64 DLL comparison, excluding only checksum and certificate table.
 
     Require an append-only Authenticode table. Reject arbitrary overlays after
@@ -105,8 +105,8 @@ def pe_body(blob, signed):
         raise ValueError("invalid PE header")
     machine, count, _, _, _, opt_size, flags = struct.unpack_from("<HHIIIHH", blob, pe+4)
     opt = pe + 24
-    if machine != 0x8664 or not flags & 0x2000 or not count or count > 96:
-        raise ValueError("expected x64 DLL")
+    if machine != 0x8664 or bool(flags & 0x2000) != expect_dll or not count or count > 96:
+        raise ValueError("expected x64 " + ("DLL" if expect_dll else "executable"))
     if opt_size < 152 or opt+opt_size+count*40 > len(blob) or struct.unpack_from("<H", blob, opt)[0] != 0x20b:
         raise ValueError("invalid PE32+ optional/section headers")
     if struct.unpack_from("<I", blob, opt+108)[0] < 5:
