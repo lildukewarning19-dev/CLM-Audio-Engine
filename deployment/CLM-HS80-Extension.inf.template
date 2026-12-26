@@ -29,7 +29,8 @@ Description=%ComponentDesc%
 
 [CLM_HS80.Interfaces]
 ; The confirmed KS category and reference must designate render, never capture.
-AddInterface=@VERIFIED_RENDER_CATEGORY@,@VERIFIED_RENDER_REFERENCE@,CLM_Render
+; Observed via SetupAPI on the reference HS80.
+AddInterface=%KSRender%,global,CLM_Render
 
 [CLM_Render]
 AddReg=CLM_Reviewed_Render_Fx
@@ -38,12 +39,18 @@ AddReg=CLM_Reviewed_Render_Fx
 ; Intentionally no live registry assignments. Exact existing association,
 ; stream/mode/composite endpoint effect lists, supported modes and CAPX layout
 ; must be reviewed before a preserving extension can be constructed.
+; Candidate association: %KSSpeaker% in the isolated CLM CAPX context.
+; Do not add an ANY association or the observed microphone category.
+; The original WM SFX/MFX, supported modes, UI and any additional effects and
+; settings must be preserved before generating live AddReg lines.
 @REVIEWED_CAPX_AND_EXISTING_FX_PRESERVING_ADDREG@
 
 [Strings]
 Publisher="@VERIFIED_PUBLISHER@"
 ExtensionDesc="CLM Native Audio - HS80 qualified extension"
 ComponentDesc="CLM Native Audio Processing Object"
+KSRender="{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+KSSpeaker="{DFF21CE1-F70F-11D0-B917-00A0C9223196}"
 ClmClsid="{4F5B84D4-4420-4DCC-AC67-6F52478A34A1}"
 ClmContext="{73C6F06B-7447-4EDB-8E0D-9F405F142560}"
 PKEY_ClmProfile="{8E91C99D-1711-4C7B-B73A-8E8D40429917},2"

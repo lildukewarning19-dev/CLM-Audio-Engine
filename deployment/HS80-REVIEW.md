@@ -9,8 +9,19 @@ CLM APO component, and CLM as an independent endpoint effect on render only. Nev
 wdma_usb.inf or write directly to MMDevices FxProperties. Do not use a generic USB\Class_01
 match. The product remains multi-brand; every additional driver stack must be qualified.
 
-The EFX association and actual render interface reference string must be resolved in an authorized
-Windows test environment. Verify existing CAPX context and whether a composite EFX chain is
+Reference topology evidence now identifies the HS80 render KS interface
+`{65E8773E-8F56-11D0-A3B9-00A0C9223196}` / `global` and connected
+speaker category `{DFF21CE1-F70F-11D0-B917-00A0C9223196}`. The active
+capture connector is `{DFF21BE1-F70F-11D0-B917-00A0C9223196}`,
+with the capture interface category and the same reference `global`.
+The DeviceTopology probe matched the HS80 model and denied capture at the
+runtime direction gate. These are observed connector categories, not a direct
+Kernel Streaming pin-factory category or all-inactive-path qualification.
+The earlier SetupAPI report also shows the speaker association in the inbox
+WM context. The candidate template therefore narrows the design to render +
+speaker; the full AddReg remains intentionally absent. The reported MSFX
+inventory omitted other properties and user values, and the publisher identity
+is still pending. Neither a passing probe nor this template activates audio. Verify existing CAPX context and whether a composite EFX chain is
 required; preserve the existing effect list, including Microsoft SFX and MFX. Device association
 must not accidentally apply to the microphone endpoint. These are prerequisites to generating
 the extension INF, the software-component INF, and signed catalogs. This repository intentionally
