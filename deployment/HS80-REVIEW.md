@@ -17,15 +17,30 @@ with the capture interface category and the same reference `global`.
 The DeviceTopology probe matched the HS80 model and denied capture at the
 runtime direction gate. These are observed connector categories, not a direct
 Kernel Streaming pin-factory category or all-inactive-path qualification.
-The earlier SetupAPI report also shows the speaker association in the inbox
-WM context. The candidate template therefore narrows the design to render +
-speaker; the full AddReg remains intentionally absent. The reported MSFX
-inventory omitted other properties and user values, and the publisher identity
-is still pending. Neither a passing probe nor this template activates audio. Verify existing CAPX context and whether a composite EFX chain is
-required; preserve the existing effect list, including Microsoft SFX and MFX. Device association
-must not accidentally apply to the microphone endpoint. These are prerequisites to generating
-the extension INF, the software-component INF, and signed catalogs. This repository intentionally
-contains no installable INF; do not install the development DLL.
+The reviewed source from the reference PC has base driver version 10.0.26100.10248
+and the generic USBAudio section. Together with the earlier SetupAPI observations,
+it identifies the six factory speaker-root properties: display name, SFX, MFX, UI
+CLSID and the two default streaming-mode lists. The source also confirms the
+Microsoft WM CAPX context and association for the speaker. The companion APO INF
+corroborates the WM effect registrations. No Microsoft source files or private
+user-effect values are distributed with CLM.
+
+The candidate now declares those same six properties at their original effect
+positions in the higher-priority FX store, retains the WM context, and adds
+CLM only as EFX with a separate CAPX context. It provisions the CLM default profile
+as disabled and creates user subkeys without writing any user values. It uses the
+observed render interface and a specific speaker association, not ANY or capture.
+The remaining installation placeholders (publisher, hardware component ID and
+date) are deliberately unresolved. This remains a design template, not an INF
+to install.
+
+This is a source-level comparison, not proof that Endpoint Builder selects the
+expected store on the actual device. Check the effective graph and whether it
+uses the render or audio interface, verify all capture paths and OEM effects,
+and check that existing user settings survive install/reboot/uninstall. Run WDK
+checks on the real approved package, verify official signatures, and perform
+physical A/B and rollback trials before releasing. No registry modification or
+installation has occurred.
 
 ## Evidence / references
 - Microsoft CAPX documentation (inbox WM effect CLSIDs):

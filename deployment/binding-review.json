@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "stage": "observed_hs80_topology_pending_effects_publisher",
+  "stage": "factory_source_matched_candidate_pending_live_qualification_and_publisher",
   "target": {
     "model": "Corsair HS80 RGB USB Gaming Headset",
     "hardware_id": "USB\\VID_1B1C&PID_0A88&MI_00",
@@ -34,6 +34,27 @@
     "active_hs80_render_gate": "PASS",
     "active_hs80_capture_gate": "DENY",
     "distinct_connected_adapter_categories": true,
-    "scope": "One reported physical device; connector categories corroborate the previous SetupAPI report. Not direct KSPINDESCRIPTOR or inactive-path qualification."
+    "scope": "One reported physical device; connector categories corroborate the previous SetupAPI report. Not direct KSPINDESCRIPTOR or inactive-path qualification.",
+    "inbox_apo_inf_review": {
+      "file": "wdmaudioapo.inf",
+      "provider": "Microsoft",
+      "class": "AudioProcessingObject",
+      "driver_version": "10.0.26100.1",
+      "wm_stream_registration_confirmed": true,
+      "wm_mode_registration_confirmed": true,
+      "wm_capx_context_confirmed": true,
+      "endpoint_effect_association_present": false
+    },
+    "usb_source_inf_received": true,
+    "usb_pnf_contains_relevant_tokens_only": true,
+    "factory_source_version": "10.0.26100.10248",
+    "factory_speaker_root_properties_matched": 6,
+    "factory_wm_context_matched": true,
+    "factory_source_unknown_item_name_resolved": true,
+    "candidate_preserves_factory_root_properties": true,
+    "candidate_adds_endpoint_effect_only": true,
+    "live_effect_graph_verified": false,
+    "caps_and_user_settings_migration_verified": false,
+    "wdk_verified": false
   }
 }

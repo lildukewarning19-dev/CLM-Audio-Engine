@@ -1,4 +1,4 @@
-# CLM 0.3.4 — Gate de integración y firma
+# CLM 0.3.5 — Gate de integración y firma
 
 ## Integración: candidato físico HS80
 - Windows 11 AMD64; modelo USB VID_1B1C&PID_0A88&MI_00;
@@ -7,11 +7,13 @@
   Efectos WM SFX y MFX existentes y contextos de fábrica en MSFX.
 - No asumir que la referencia global, ni el GUID nulo de asociación del endpoint,
   identifica únicamente salida. No sobreescribir FX, MSFX, EP o MSEP.
-- Las plantillas .inf.template no se convierten automáticamente a INF.
+- Las plantillas .inf.template no se convierten automáticamente a INF. El candidato
+  contiene las seis propiedades de fábrica verificadas contra el archivo de origen,
+  el contexto WM y un EFX CLM con contexto propio y perfil inicialmente desactivado.
   Una entrada FX puede prevalecer sobre MSFX, por lo que debe conservarse la
   cadena original y los contextos de cada salida. Confirmar categoría de pin
   físico y exclusión de captura; probar con Windows limpio y hardware real.
-- La protección interna de 0.3.4 exige eRender y contexto CLM antes de activar
+- La protección interna de 0.3.5 exige eRender y contexto CLM antes de activar
   perfil; no equivale a una vinculación PnP validada ni protege contra una INF
   incorrecta. El perfil inicial sigue desactivado.
 - Registrar las familias candidatas en compatibility.json; no habilitar modelos
@@ -42,4 +44,6 @@
 - https://learn.microsoft.com/windows-hardware/drivers/audio/windows-11-apis-for-audio-processing-objects
 - https://learn.microsoft.com/windows/win32/api/devicetopology/nf-devicetopology-ipart-getsubtype
 
-ESTADO: firma oficial y vínculo PnP pendientes; no hay instalador.
+ESTADO: candidato de asociación escrito y comparación de origen superada.
+Vinculación física efectiva, validación WDK, identidad del publicador y firma
+oficial pendientes; no hay instalador.

@@ -10,6 +10,7 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from factory_chain_check import validate_candidate, read_inf, sections, assignments
 
 MODEL = r"USB\VID_1B1C&PID_0A88&MI_00"
 RENDER = uuid.UUID("65e8773e-8f56-11d0-a3b9-00a0c9223196")
@@ -98,6 +99,27 @@ def verify_package(m, directory):
             continue
         if hashlib.sha256(p.read_bytes()).hexdigest().lower() != m["review"]["approved_unsigned_package_sha256"][name].lower():
             problems.append(name + " changed after review")
+    if problems:
+        return problems
+    # Review hashes alone cannot approve an extension with a broader binding or
+    # missing factory effect. Recheck the effective declared candidate.
+    try:
+        extension = read_inf(root / "CLM-HS80-Extension.inf")
+        component = read_inf(root / "CLM-ApoComponent.inf")
+        if re.search(r"@[A-Z][A-Z0-9_]*@", extension + component):
+            raise ValueError("unresolved provisioning placeholders")
+        validate_candidate(extension)
+        x = sections(extension)
+        c = sections(component)
+        if assignments(x["clm_component"]).get("componentids","").upper() != m["review"]["publisher_component_id"][4:].upper():
+            raise ValueError("extension component identity mismatch")
+        if not any(row.upper().endswith("," + m["review"]["publisher_component_id"].upper()) for row in c["clmmodels.ntamd64.10.0...22621"]):
+            raise ValueError("component model identity mismatch")
+        for ss in (x,c):
+            if assignments(ss["strings"]).get("publisher") != m["review"]["publisher_name"]:
+                raise ValueError("publisher identity mismatch")
+    except (ValueError, OSError, KeyError) as exc:
+        problems.append("candidate structure: " + str(exc))
     return problems
 
 def main():
