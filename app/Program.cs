@@ -3,6 +3,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
+using System.Media;
 using System.Windows.Forms;
 
 namespace ClmAudio {
@@ -18,9 +19,10 @@ namespace ClmAudio {
         private readonly NumericUpDown customHz=new NumericUpDown(),customGain=new NumericUpDown(),customQ=new NumericUpDown(),attenuation=new NumericUpDown(),compression=new NumericUpDown();
         private readonly ComboBox endpoints=new ComboBox();
         private readonly Button connect=new Button(),restore=new Button(),locate=new Button();private readonly CheckBox bypass=new CheckBox();private readonly Label backend=new Label(),preamp=new Label(),status=new Label();private readonly EqGraph graph=new EqGraph();private readonly Timer debounce=new Timer();
+        private SoundPlayer previewPlayer; private MemoryStream previewStream;
         private bool live,loading=true,contextReady;private string activeEndpoint;private string profileName="Resurgence";
         public MainForm(){
-            Text="CLM Audio Engine · Native 0.3.4 (desarrollo)";BackColor=bg;ForeColor=fg;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(970,755);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+            Text="CLM Audio Engine · Native 0.3.5 (desarrollo)";BackColor=bg;ForeColor=fg;Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;ClientSize=new Size(970,822);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
             LabelAt(this,"CLM",24,15,95,45,23,accent,true);LabelAt(this,"AUDIO ENGINE",125,15,445,45,23,fg,true);LabelAt(this,"NATIVE  /  WINDOWS 11",722,30,224,26,10,muted,true);
             Panel connection=PanelAt(24,76,922,72);backend.SetBounds(16,10,605,24);backend.Font=new Font("Segoe UI",11,FontStyle.Bold);backend.ForeColor=fg;connection.Controls.Add(backend);
             endpoints.DropDownStyle=ComboBoxStyle.DropDownList;endpoints.BackColor=Color.FromArgb(32,44,64);endpoints.ForeColor=fg;endpoints.SetBounds(16,38,570,27);connection.Controls.Add(endpoints);endpoints.SelectedIndexChanged+=delegate{DeviceChanged();};
@@ -41,10 +43,16 @@ namespace ClmAudio {
             LabelAt(fine,"Compresión (%)",580,35,135,21,9,muted,false);SetupNumeric(fine,compression,580,57,121,0,100,45,0,5);
             ButtonAt(fine,restore,"Desactivar CLM",723,62,181,34,false,delegate{Deactivate();});restore.Enabled=false;
             LabelAt(fine,"Desactivar conserva la ruta y el audio original.",16,94,630,22,9,muted,false);
-            status.SetBounds(24,718,922,32);status.ForeColor=muted;status.Font=new Font("Segoe UI",9);Controls.Add(status);
+            Panel audition=PanelAt(24,718,922,57);
+            LabelAt(audition,"PRUEBA A/B LOCAL",16,5,300,24,10,accent,true);
+            LabelAt(audition,"Salida predeterminada de Windows · no procesa el juego",16,29,510,21,9,muted,false);
+            ButtonAt(audition,new Button(),"Original",516,10,118,35,false,delegate{PlayPreview(false);});
+            ButtonAt(audition,new Button(),"Con CLM",644,10,120,35,true,delegate{PlayPreview(true);});
+            ButtonAt(audition,new Button(),"Detener",774,10,132,35,false,delegate{StopPreview();});
+            status.SetBounds(24,785,922,32);status.ForeColor=muted;status.Font=new Font("Segoe UI",9);Controls.Add(status);
             debounce.Interval=180;debounce.Tick+=delegate{debounce.Stop();WriteLive();};
             SetProfile(EqProfile.Preset(1),"Resurgence");RefreshDevices();
-            FormClosing+=delegate(object sender,FormClosingEventArgs e){ if(live&&debounce.Enabled){debounce.Stop();WriteLive();} };
+            FormClosing+=delegate(object sender,FormClosingEventArgs e){ StopPreview(); if(live&&debounce.Enabled){debounce.Stop();WriteLive();} };
         }
         Panel PanelAt(int x,int y,int w,int h){var p=new Panel{BackColor=surface};p.SetBounds(x,y,w,h);Controls.Add(p);return p;}
         void LabelAt(Control p,string t,int x,int y,int w,int h,int size,Color c,bool bold){var l=new Label{Text=t,ForeColor=c,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular)};l.SetBounds(x,y,w,h);p.Controls.Add(l);}
@@ -53,15 +61,34 @@ namespace ClmAudio {
         EqProfile Snapshot(){var p=new EqProfile{CustomHz=(int)customHz.Value,CustomGain=(int)customGain.Value,CustomQ10=(int)(customQ.Value*10),Attenuation=(int)attenuation.Value,Compression=(int)compression.Value,Bypass=bypass.Checked};for(int i=0;i<10;i++)p.Gains[i]=bands[i].Value;return p;}
         void SetProfile(EqProfile p,string name){loading=true;profileName=name;for(int i=0;i<10;i++)bands[i].Value=p.Gains[i];customHz.Value=p.CustomHz;customGain.Value=p.CustomGain;customQ.Value=p.CustomQ10/10m;attenuation.Value=p.Attenuation;compression.Value=p.Compression;bypass.Checked=p.Bypass;loading=false;RefreshCurve();if(live){debounce.Stop();debounce.Start();}}
         void Changed(){if(loading)return;profileName="Personalizado";RefreshCurve();if(live){debounce.Stop();debounce.Start();}}
-        void RefreshCurve(){var p=Snapshot();for(int i=0;i<10;i++)gains[i].Text=(p.Gains[i]>0?"+":"")+p.Gains[i]+" dB";preamp.Text="Preamp estimado: "+p.Preamp().ToString("0.0")+" dB";graph.Profile=p;graph.Invalidate();if(!live)status.Text="Perfil: "+profileName+"  ·  Vista previa; sin procesamiento de audio todavía.";}
+        void RefreshCurve(){var p=Snapshot();for(int i=0;i<10;i++)gains[i].Text=(p.Gains[i]>0?"+":"")+p.Gains[i]+" dB";preamp.Text="Preamp estimado: "+p.Preamp().ToString("0.0")+" dB";graph.Profile=p;graph.Invalidate();if(!live)status.Text="Perfil: "+profileName+"  ·  APO pendiente; prueba de sonido local disponible.";}
         Endpoint Selected(){return endpoints.SelectedItem as Endpoint;}
-        void ShowBackend(){backend.Text=live?"Perfil CLM escrito · confirma el sonido":contextReady?"Contexto nativo CLM disponible":"Modo de desarrollo · APO no instalado";connect.Text=live?"APLICAR":"ACTIVAR";connect.Enabled=contextReady;restore.Enabled=contextReady&&live;endpoints.Enabled=!live;locate.Enabled=!live;}
+        void ShowBackend(){backend.Text=live?"Perfil CLM escrito · confirma el sonido":contextReady?"Contexto nativo CLM disponible":"APO todavía no instalado · el audio no se procesa";connect.Text=live?"APLICAR":contextReady?"ACTIVAR":"PENDIENTE";connect.Enabled=contextReady;restore.Enabled=contextReady&&live;endpoints.Enabled=!live;locate.Enabled=!live;}
         void RefreshDevices(){if(live)return;contextReady=false;loading=true;endpoints.Items.Clear();try{foreach(var d in NativeControl.List())endpoints.Items.Add(d);if(endpoints.Items.Count>0)endpoints.SelectedIndex=0;}catch(DllNotFoundException){status.Text="Vista previa: falta ClmControl.dll. El motor nativo requiere compilación y firma.";}catch(BadImageFormatException){status.Text="La arquitectura de ClmControl.dll no coincide con la app.";}catch(Exception e){status.Text="Windows: "+e.Message;}loading=false;DeviceChanged(); }
         void DeviceChanged(){if(loading||live)return;contextReady=false;var d=Selected();if(d==null){ShowBackend();return;}try{var p=NativeControl.Read(d.Id);contextReady=true;SetProfile(p,"Dispositivo");live=p.Enabled;activeEndpoint=live?d.Id:null;status.Text=live?"CLM ya está habilitado en este dispositivo; verifica el efecto auditivo.":"Perfil nativo encontrado. Activa CLM para procesar.";}catch(Exception e){status.Text="Este dispositivo no tiene un contexto CLM disponible: "+e.Message;}ShowBackend();}
         void Connect(){if(!contextReady||Selected()==null)return;if(live){debounce.Stop();WriteLive();return;}if(MessageBox.Show("¿Aplicar el perfil CLM al dispositivo seleccionado? Baja el volumen antes de activar.","Activar CLM",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;try{NativeControl.Write(Selected().Id,Snapshot(),true);activeEndpoint=Selected().Id;live=true;ShowBackend();status.Text="Perfil guardado en Windows; la reproducción debe verificarse en tu dispositivo.";}catch(Exception e){Error(e);}}
         void WriteLive(){if(!live||activeEndpoint==null)return;try{NativeControl.Write(activeEndpoint,Snapshot(),true);status.Text="Configuración de "+profileName+" enviada al contexto nativo de Windows.";}catch(Exception e){Error(e);}}
         void Deactivate(){if(!live||activeEndpoint==null)return;debounce.Stop();try{NativeControl.Write(activeEndpoint,Snapshot(),false);live=false;activeEndpoint=null;ShowBackend();status.Text="CLM desactivado para este dispositivo.";}catch(Exception e){Error(e);}}
         void Error(Exception e){debounce.Stop();status.Text="No se pudo aplicar: "+e.Message;MessageBox.Show(e.Message,"CLM Audio Engine",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+        void StopPreview(){if(previewPlayer!=null){previewPlayer.Stop();previewPlayer.Dispose();previewPlayer=null;}if(previewStream!=null){previewStream.Dispose();previewStream=null;}}
+        void PlayPreview(bool processed){
+            StopPreview();
+            try{
+                // Keep playback entirely in this process. SoundPlayer uses the Windows default output.
+                var p=Snapshot();p.Bypass=false;
+                var data=NativeControl.RenderPreview(p,processed);
+                previewStream=new MemoryStream(44+data.Length*2);
+                using(var writer=new BinaryWriter(previewStream,System.Text.Encoding.ASCII,true)){
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));writer.Write(36+data.Length*2);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));writer.Write(16);writer.Write((short)1);writer.Write((short)2);
+                    writer.Write(48000);writer.Write(48000*4);writer.Write((short)4);writer.Write((short)16);
+                    writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));writer.Write(data.Length*2);
+                    foreach(float v in data)writer.Write((short)Math.Round(Math.Max(-.16f,Math.Min(.16f,v))*32767));
+                }
+                previewStream.Position=0;previewPlayer=new SoundPlayer(previewStream);previewPlayer.Load();previewPlayer.Play();
+                status.Text=processed?"Prueba local: mismo DSP de CLM, perfil "+profileName+". No modifica el juego.":"Prueba local: señal original, sin EQ de CLM.";
+            }catch(Exception e){StopPreview();MessageBox.Show("No se pudo reproducir la prueba: "+e.Message,"CLM",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+        }
         void SaveProfile(){using(var d=new SaveFileDialog{Filter="Perfil CLM|*.clmeq",FileName=profileName+".clmeq"})if(d.ShowDialog()==DialogResult.OK)try{File.WriteAllText(d.FileName,Snapshot().Serialize());status.Text="Perfil guardado.";}catch(Exception e){MessageBox.Show(e.Message);}}
         void LoadProfile(){using(var d=new OpenFileDialog{Filter="Perfil CLM|*.clmeq"})if(d.ShowDialog()==DialogResult.OK)try{SetProfile(EqProfile.Parse(File.ReadAllText(d.FileName)),Path.GetFileNameWithoutExtension(d.FileName));}catch(Exception e){MessageBox.Show(e.Message);}}
     }
