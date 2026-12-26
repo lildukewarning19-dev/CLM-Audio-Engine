@@ -1,0 +1,22 @@
+CLM AUDIO ENGINE - Verificacion nativa multimarca v0.3.3
+
+1. Extrae TODOS los archivos del ZIP a una carpeta.
+2. Conecta los Corsair HS80 por USB y seleccionalos como salida de Windows.
+3. Ejecuta VERIFICAR_AUDIO.cmd con doble clic (no como administrador).
+4. Se abrira CLM-compatibilidad-multimarca.txt en el Bloc de notas.
+5. Revisa el resultado y comparte el archivo de texto con los mantenedores de CLM.
+
+El programa solo consulta interfaces de audio, el controlador y las propiedades
+de efectos visibles. Genera un archivo local; no toca Warzone, no modifica
+el registro, no instala controladores, no solicita permisos elevados,
+no captura audio, no cambia el dispositivo predeterminado y no usa internet.
+No se comparten automaticamente datos. El informe omite IDs de instancia,
+rutas simbolicas completas y nombres de dispositivos distintos del HS80.
+Los identificadores de modelo y CLSID permiten revisar compatibilidad.
+
+Los HS80 son el primer dispositivo de referencia, no el limite de la app.
+El informe incluye interfaces de otras familias de audio y distingue render
+de captura; la compatibilidad de cada paquete debe verificarse.
+Un informe correcto NO significa que el APO ya este instalado o firmado.
+No desactives protecciones de Windows. Si un campo es inaccesible,
+deja el informe como esta; no lo ejecutes con permisos elevados para forzarlo.
