@@ -85,6 +85,7 @@ public:
         std::lock_guard<std::mutex> guard(control_);if(initialized_)return APOERR_ALREADY_INITIALIZED;
         if(!data||size!=sizeof(APOInitSystemEffects3))return E_INVALIDARG;
         auto init=reinterpret_cast<APOInitSystemEffects3*>(data);
+        if(init->APOInit.cbSize!=size||!IsEqualGUID(init->APOInit.clsid,clsid_apo))return E_INVALIDARG;
         if(!init->pDeviceCollection)return E_INVALIDARG;UINT32 n=0;
         HRESULT hr=init->pDeviceCollection->GetCount(&n);if(FAILED(hr)||!n)return E_INVALIDARG;
         hr=init->pDeviceCollection->Item(n-1,endpoint_.ReleaseAndGetAddressOf());if(FAILED(hr))return hr;
@@ -119,6 +120,14 @@ public:
         o->u32ValidFrameCount=0;o->u32BufferFlags=BUFFER_INVALID;
         if(inputFlags==BUFFER_INVALID||inputFrames>limitFrames_)return;
         bool silent=inputFlags==BUFFER_SILENT;if(!silent&&(!inputBuffer||inputFlags!=BUFFER_VALID))return;
+        // No authorized CLM context (including capture): exact transparent bypass.
+        // Never send those buffers through the DSP, fades, gain, or limiter.
+        if(!hasContext_){
+            const size_t bytes=static_cast<size_t>(inputFrames)*channels_*sizeof(float);
+            if(silent)std::memset(reinterpret_cast<void*>(o->pBuffer),0,bytes);
+            else std::memmove(reinterpret_cast<void*>(o->pBuffer),reinterpret_cast<const void*>(inputBuffer),bytes);
+            o->u32ValidFrameCount=inputFrames;o->u32BufferFlags=inputFlags;return;
+        }
         engine_.poll(snapshot_);bool active=engine_.process(reinterpret_cast<const float*>(inputBuffer),reinterpret_cast<float*>(o->pBuffer),inputFrames,silent);
         o->u32ValidFrameCount=inputFrames;o->u32BufferFlags=active?BUFFER_VALID:BUFFER_SILENT;
     }
