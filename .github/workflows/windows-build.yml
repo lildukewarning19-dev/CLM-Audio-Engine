@@ -45,3 +45,18 @@ jobs:
           path: dev-artifacts/
           if-no-files-found: error
           retention-days: 7
+
+  wdk-syntax-fixture:
+    name: WDK syntax only (synthetic non-target package)
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CLM-0.3.5-unsigned-development-not-installable
+          path: fixture-input
+      - name: Validate non-target temporary INF with WDK tools
+        shell: pwsh
+        run: ./deployment/WDK_SYNTAX_FIXTURE.ps1 -ApoDll ./fixture-input/ClmApo.dll
