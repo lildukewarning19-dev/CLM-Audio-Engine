@@ -1,0 +1,53 @@
+CLM AUDIO ENGINE NATIVE 0.3
+===========================
+EDICION DE DESARROLLO - NO ES UN INSTALADOR DE AUDIO LISTO PARA USAR.
+
+Lo que incluye:
+- Motor DSP original C++: diez bandas, filtro parametrico, compresion
+  enlazada multicanal y limitador de picos digitales mientras esta activo.
+- Implementacion inicial de APO COM para Windows 11 con CAPX, sin VB-CABLE.
+- Puente nativo para el editor CLM, con parametros especificos por salida.
+- Interfaz CLM con selector de salida, presets y activacion/desactivacion.
+- Pruebas de DSP y proyecto de compilacion para desarrolladores.
+- Diagnostico opcional, que no cambia Windows ni instala nada.
+
+No se incluye ni requiere Equalizer APO en el diseno nativo.
+El paquete no incluye un controlador firmado y no procesa la salida
+de Windows hasta completar la compilacion, instalacion firmada y pruebas.
+No se ha compilado el wrapper APO ni probado en Windows en esta sesion.
+El archivo ABRIR_VISTA_PREVIA.cmd compila solo el panel (no el motor) y
+permite ver y editar los perfiles. La vista previa no modifica tu sonido.
+El archivo BUILD_DEVELOPER.cmd exige herramientas de desarrollo Microsoft
+en una maquina DE DESARROLLO. No es necesario ejecutarlo en tu PC de juego.
+El archivo DIAGNOSTICO_AUDIO.cmd permite identificar las clases de
+dispositivos compatibles para desarrollar el instalador final. Genera una
+lista local con nombres y hardware IDs; revisala antes de compartir.
+No recopila audio, no consulta Warzone, no envia nada por red.
+
+INICIO DE VISTA PREVIA (OPCIONAL)
+1. Extrae TODO el ZIP a una carpeta local.
+2. Ejecuta ABRIR_VISTA_PREVIA.cmd. Los cambios se guardan en perfiles locales
+   solo si pulsas Guardar; no afectan al audio en modo de vista previa.
+3. Para facilitar el desarrollo del paquete firmado, ejecuta opcionalmente
+   DIAGNOSTICO_AUDIO.cmd y comparte los modelos/HWIDs de audio relevantes.
+
+FUNCIONES Y LIMITES
+- La misma EQ se aplica a los canales por separado, sin mezclarlos. La
+  compresion y el limitador usan ganancia comun para conservar el panorama.
+- 1 a 8 canales float32, 22.05 a 192 kHz (diseno; negociacion no validada).
+- El modo comparar desactiva EQ/compresion, mantiene preamp y limitador.
+- Desactivar CLM devuelve transparencia de la cadena una vez terminada
+  la breve transicion entre perfiles. No cambia los efectos del fabricante.
+- El limitador de muestra reduce picos cuando el motor esta habilitado,
+  pero no garantiza un nivel de presion sonora seguro.
+- El algoritmo no identifica enemigos ni discrimina el juego de otros
+  sonidos enviados a la misma salida. El estado de contexto guardado
+  por la interfaz no demuestra que Windows haya cargado el APO.
+- No se puede garantizar compatibilidad universal con todos los drivers
+  ni con rutas de audio que evitan los efectos del sistema.
+- No se modifica Warzone, no se lee su memoria ni se inyecta codigo.
+- No se ha medido la mezcla del juego ni la latencia real en Windows.
+
+El plan de instalacion, contexto nativo y firma esta documentado en
+deployment/INTEGRACION-Y-FIRMA.md. No instalar DLLs manualmente mediante
+registro ni desactivar protecciones de Windows.
