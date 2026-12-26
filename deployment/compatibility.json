@@ -1,0 +1,78 @@
+{
+  "engine_version": "0.3.4",
+  "package_design_version": "0.3.4",
+  "release_status": "not_installable",
+  "architecture": "AMD64",
+  "minimum_os_for_candidate": "Windows 11 build 22621",
+  "engine": {
+    "same_dsp_for_all_families": true,
+    "headphone_brand_filter_in_ui": false,
+    "per_endpoint_profiles": true,
+    "render_only": true,
+    "default_effect_enabled": false,
+    "game_interaction": false,
+    "virtual_cable": false,
+    "runtime_direction_gate": "IMMEndpoint::GetDataFlow must confirm eRender before CAPX activation"
+  },
+  "families": [
+    {
+      "family": "USB audio",
+      "reference": "Corsair HS80 RGB USB Gaming Headset",
+      "model_hardware_id": "USB\\VID_1B1C&PID_0A88&MI_00",
+      "base_driver_observed": "wdma_usb.inf",
+      "state": "reference_model_unqualified",
+      "preserve_stream_clsid": "{C9453E73-8C5C-4463-9984-AF8BAB2F5447}",
+      "preserve_mode_clsid": "{13AB3EBD-137E-4903-9D89-60BE8277FD17}",
+      "verified_render_reference": null,
+      "verified_capture_exclusion": false,
+      "signed": false,
+      "existing_msfx_preservation_required": true
+    },
+    {
+      "family": "USB vendor-specific",
+      "state": "not_tested"
+    },
+    {
+      "family": "3.5 mm / internal audio codec",
+      "state": "not_tested"
+    },
+    {
+      "family": "Bluetooth / wireless audio",
+      "state": "not_tested"
+    },
+    {
+      "family": "HDMI / display audio",
+      "state": "not_tested"
+    }
+  ],
+  "release_gates": [
+    {
+      "gate": "physical_read_only_report_reviewed",
+      "passed": false
+    },
+    {
+      "gate": "existing_effects_preserved",
+      "passed": false
+    },
+    {
+      "gate": "render_only_binding_verified",
+      "passed": false
+    },
+    {
+      "gate": "publisher_component_identity_verified",
+      "passed": false
+    },
+    {
+      "gate": "WDK_INF_and_catalog_checks",
+      "passed": false
+    },
+    {
+      "gate": "official_signature_verified",
+      "passed": false
+    },
+    {
+      "gate": "physical_playback_A_B_stability_rollback",
+      "passed": false
+    }
+  ]
+}

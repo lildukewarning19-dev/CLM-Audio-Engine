@@ -1,0 +1,25 @@
+{
+  "status": "candidate_only_requires_qualification",
+  "architecture": "AMD64",
+  "device_name": "Corsair HS80 RGB USB Gaming Headset",
+  "usb_hardware_id": "USB\\VID_1B1C&PID_0A88&MI_00",
+  "driver": {
+    "provider": "Microsoft",
+    "inf": "wdma_usb.inf",
+    "install_section": "USBAudio",
+    "service": "usbaudio",
+    "matching_id": "USB\\Class_01"
+  },
+  "preserve": {
+    "stream_effect": "{C9453E73-8C5C-4463-9984-AF8BAB2F5447}",
+    "mode_effect": "{13AB3EBD-137E-4903-9D89-60BE8277FD17}"
+  },
+  "candidate_clm_effect": {
+    "position": "endpoint_effect_after_mix",
+    "clsid": "{4F5B84D4-4420-4DCC-AC67-6F52478A34A1}",
+    "enabled_by_default": false,
+    "capture_endpoint": false
+  },
+  "driver_package_ready": false,
+  "signed": false
+}

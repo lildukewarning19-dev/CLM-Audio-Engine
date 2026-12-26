@@ -1,0 +1,67 @@
+; DEVELOPMENT TEMPLATE ONLY -- intentionally not an installable INF.
+; Requires Microsoft-assigned APO vendor identity, qualified package & signing.
+; CLM component registers only its own CLSID in device-relative HKR.
+[Version]
+Signature="$WINDOWS NT$"
+Class=AudioProcessingObject
+ClassGuid={5989fce8-9cd0-467d-8a6a-5419e31529d4}
+Provider=%Publisher%
+DriverVer=@APPROVED_DATE@,0.3.4.0
+CatalogFile=CLM-ApoComponent.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Publisher%=CLMModels,NTamd64.10.0...22621
+
+[CLMModels.NTamd64.10.0...22621]
+%ComponentDesc%=CLM_Install,@APPROVED_COMPONENT_HWID@
+
+[CLM_Install]
+CopyFiles=CLM_Copy
+AddReg=CLM_COM,CLM_AudioRegistration
+
+[CLM_Install.Services]
+AddService=,2
+
+[CLM_Copy]
+ClmApo.dll
+
+[DestinationDirs]
+CLM_Copy=13
+
+[SourceDisksNames]
+1=%DiskName%
+
+[SourceDisksFiles]
+ClmApo.dll=1
+
+[CLM_COM]
+HKR,Classes\CLSID\%ClmClsid%,,,%ComponentDesc%
+HKR,Classes\CLSID\%ClmClsid%\InProcServer32,,0x00020000,%13%\ClmApo.dll
+HKR,Classes\CLSID\%ClmClsid%\InProcServer32,ThreadingModel,,"Both"
+
+[CLM_AudioRegistration]
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,FriendlyName,,%ComponentDesc%
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,Copyright,,%Publisher%
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MajorVersion,0x00010001,0
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MinorVersion,0x00010001,3
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,Flags,0x00010001,0x0000000F
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MinInputConnections,0x00010001,1
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MaxInputConnections,0x00010001,1
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MinOutputConnections,0x00010001,1
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MaxOutputConnections,0x00010001,1
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,MaxInstances,0x00010001,0xffffffff
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,NumAPOInterfaces,0x00010001,1
+HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,APOInterface0,,"{FD7F2B29-24D0-4B5C-B177-592C39F9CA10}"
+
+[SignatureAttributes]
+ClmApo.dll=CLM_PETrust
+
+[CLM_PETrust]
+PETrust=true
+
+[Strings]
+Publisher="@VERIFIED_PUBLISHER@"
+ComponentDesc="CLM Native Audio Processing Object"
+DiskName="CLM Native Component"
+ClmClsid="{4F5B84D4-4420-4DCC-AC67-6F52478A34A1}"

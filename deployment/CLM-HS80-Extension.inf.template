@@ -1,0 +1,51 @@
+; NON-INSTALLABLE DESIGN TEMPLATE. No generic USB match.
+; Do not turn into an INF without validating the actual HS80 render interface,
+; existing effects, CAPX context, driver rank, package and signature.
+[Version]
+Signature="$WINDOWS NT$"
+Class=Extension
+ClassGuid={E2F84CE7-8EFA-411C-AA69-97454CA4CB57}
+Provider=%Publisher%
+ExtensionId={F57CFE94-3E37-455D-AD40-8E76403EA903}
+DriverVer=@APPROVED_DATE@,0.3.4.0
+CatalogFile=CLM-HS80-Extension.cat
+PnpLockdown=1
+
+[Manufacturer]
+%Publisher%=CLMModels,NTamd64.10.0...22621
+
+[CLMModels.NTamd64.10.0...22621]
+%ExtensionDesc%=CLM_HS80,USB\VID_1B1C&PID_0A88&MI_00
+
+[CLM_HS80]
+; No replacement class driver, filter driver, services, or friendly-name overwrite.
+
+[CLM_HS80.Components]
+AddComponent=ClmApo,,CLM_Component
+
+[CLM_Component]
+ComponentIDs=@APPROVED_COMPONENT_ID_WITHOUT_SWC_PREFIX@
+Description=%ComponentDesc%
+
+[CLM_HS80.Interfaces]
+; The confirmed KS category and reference must designate render, never capture.
+AddInterface=@VERIFIED_RENDER_CATEGORY@,@VERIFIED_RENDER_REFERENCE@,CLM_Render
+
+[CLM_Render]
+AddReg=CLM_Reviewed_Render_Fx
+
+[CLM_Reviewed_Render_Fx]
+; Intentionally no live registry assignments. Exact existing association,
+; stream/mode/composite endpoint effect lists, supported modes and CAPX layout
+; must be reviewed before a preserving extension can be constructed.
+@REVIEWED_CAPX_AND_EXISTING_FX_PRESERVING_ADDREG@
+
+[Strings]
+Publisher="@VERIFIED_PUBLISHER@"
+ExtensionDesc="CLM Native Audio - HS80 qualified extension"
+ComponentDesc="CLM Native Audio Processing Object"
+ClmClsid="{4F5B84D4-4420-4DCC-AC67-6F52478A34A1}"
+ClmContext="{73C6F06B-7447-4EDB-8E0D-9F405F142560}"
+PKEY_ClmProfile="{8E91C99D-1711-4C7B-B73A-8E8D40429917},2"
+PKEY_ClmMarker="{8E91C99D-1711-4C7B-B73A-8E8D40429917},3"
+FactoryProfile="CLM3|0|0|45|-3|1700|0|10|0|0|0|0|0|0|0|0|0|0"
