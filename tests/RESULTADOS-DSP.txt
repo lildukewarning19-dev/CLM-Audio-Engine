@@ -1,0 +1,4 @@
+PASS: profile validation, 2kHz filter, stereo isolation/polarity, -3 dBFS enabled ceiling, passthrough, live crossfade, snapshot, in-place/silence.
+PASS: profile validation, 2kHz filter, stereo isolation/polarity, -3 dBFS enabled ceiling, passthrough, live crossfade, snapshot, in-place/silence.
+
+Pruebas ejecutadas en Linux con g++ C++17. Segunda ejecución: AddressSanitizer + UndefinedBehaviorSanitizer; detección de fugas no disponible en este entorno. Las pruebas COM y WASAPI/CAPX requieren Windows 11; no ejecutadas.
