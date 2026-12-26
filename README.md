@@ -47,6 +47,13 @@ device binding and real playback testing are required for each supported
 driver stack. Windows 11 x64 is the current target. USB, analog and wireless
 routes are candidates; none are publicly qualified today.
 
+## Installer project
+
+The [CLM Setup source](installer/README.md) prepares a single, self-contained
+Windows 11 installer. Public CI compiles a blocked, payload-free configuration
+and simulates transactions; no production build or signed driver is distributed.
+The actual signed lab build and subsequent release remain separately gated.
+
 ## Code signing policy
 See [code signing policy](CODE_SIGNING_POLICY.md). Community signing sponsorship
 is being investigated. No provider has approved or signed CLM yet.

@@ -20,3 +20,10 @@ CLM-compatibilidad*.txt
 CLM-topologia*.txt
 upload/
 .env
+
+# Private installer signing and release inputs
+*.private.json
+installer/ReleaseConfig.cs
+release-private/
+payload-index.json
+__pycache__/
