@@ -35,7 +35,12 @@ with tempfile.TemporaryDirectory() as td:
     rootdir = Path(td)
     for name in gate.PACKAGE_FILES:
         p = rootdir / name
-        p.write_text("synthetic test, not a driver")
+        if name.endswith(".inf"):
+            t=(root/"deployment"/(name+".template")).read_text()
+            t=t.replace("@APPROVED_DATE@","12/25/2026").replace("@VERIFIED_PUBLISHER@",m["review"]["publisher_name"]).replace("@APPROVED_COMPONENT_HWID@",m["review"]["publisher_component_id"]).replace("@APPROVED_COMPONENT_ID_WITHOUT_SWC_PREFIX@",m["review"]["publisher_component_id"][4:])
+            p.write_text(t)
+        else:
+            p.write_text("synthetic test, not a driver")
         m["review"]["approved_unsigned_package_sha256"][name] = hashlib.sha256(p.read_bytes()).hexdigest()
     assert not gate.blockers(m)
     assert not gate.verify_package(m, rootdir)
@@ -52,6 +57,15 @@ with tempfile.TemporaryDirectory() as td:
         changed = copy.deepcopy(m)
         changed["review"][key] = value
         assert gate.blockers(changed), key
+    extension=rootdir/"CLM-HS80-Extension.inf"
+    good=extension.read_text()
+    extension.write_text(good.replace("%StreamClsidKey%,,%FactorySfx%","%StreamClsidKey%,,%ClmClsid%"))
+    old_hash=m["review"]["approved_unsigned_package_sha256"][extension.name]
+    m["review"]["approved_unsigned_package_sha256"][extension.name]=hashlib.sha256(extension.read_bytes()).hexdigest()
+    assert gate.verify_package(m,rootdir), "structurally unsafe extension accepted even with its matching digest"
+    extension.write_text(good)
+    m["review"]["approved_unsigned_package_sha256"][extension.name]=old_hash
+    assert not gate.verify_package(m,rootdir)
     (rootdir / gate.PACKAGE_FILES[0]).write_text("modified")
     assert gate.verify_package(m, rootdir)
     (rootdir / "unreviewed.dll").write_text("unexpected file")
