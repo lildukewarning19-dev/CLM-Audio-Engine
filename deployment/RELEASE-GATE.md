@@ -47,5 +47,7 @@
 - https://learn.microsoft.com/windows/win32/api/devicetopology/nf-devicetopology-ipart-getsubtype
 
 ESTADO: candidato de asociación escrito y comparación de origen superada.
-Vinculación física efectiva, validación WDK, identidad del publicador y firma
-oficial pendientes; no hay instalador.
+[Pruebas WDK de laboratorio aprobadas](WDK-FIXTURE-RESULT.md) con identidad
+sintética, sin catálogos. La vinculación física efectiva, la validación WDK
+del paquete real, la identidad del publicador y la firma oficial siguen
+pendientes; no hay instalador.
