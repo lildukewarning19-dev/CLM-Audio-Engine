@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "source_commit": null,
   "stage": "factory_source_matched_candidate_pending_live_qualification_and_publisher",
   "target": {
     "model": "Corsair HS80 RGB USB Gaming Headset",

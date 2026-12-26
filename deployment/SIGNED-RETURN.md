@@ -13,7 +13,7 @@ revisión, evidencias privadas y firmas no se incorporan al repositorio.
   `binding-review.json` con evidencia real, nunca con datos de prueba.
 - Revisar exactamente los tres archivos sin firma en una carpeta privada:
   `CLM-ApoComponent.inf`, `CLM-HS80-Extension.inf`, `ClmApo.dll`.
-  Registrar sus SHA256 y la revisión del fuente en el manifiesto aprobado.
+  Registrar sus SHA256 y el commit exacto en `source_commit` del manifiesto aprobado.
 - Validar ambos paquetes con InfVerif e Inf2Cat de WDK, y los requisitos
   HLK/PETrust de la ruta autorizada. La prueba sintética del CI no sustituye
   la validación del paquete real. No publicar plantillas compiladas con IDs

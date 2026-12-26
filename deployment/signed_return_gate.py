@@ -148,6 +148,8 @@ def verify_return(unsigned_manifest, unsigned_root, returned_manifest, returned_
     errors = manifest_errors(returned, raw_review)
     if errors:
         return errors
+    if not isinstance(review, dict) or review.get("source_commit") != returned.get("source_commit"):
+        return ["returned source commit differs from independently reviewed unsigned source"]
     unsigned_root, returned_root = Path(unsigned_root), Path(returned_root)
     exact_layout(unsigned_root, ("CLM-ApoComponent.inf", "CLM-HS80-Extension.inf", "ClmApo.dll"))
     errors = verify_package(review, unsigned_root)

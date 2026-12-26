@@ -4,6 +4,7 @@ This is not a signer, installer, or INF generator. Human review and real
 hardware evidence are required; a passing JSON file is not certificate proof.
 """
 import argparse
+from datetime import datetime
 import hashlib
 import json
 import re
@@ -115,9 +116,23 @@ def verify_package(m, directory):
             raise ValueError("extension component identity mismatch")
         if not any(row.upper().endswith("," + m["review"]["publisher_component_id"].upper()) for row in c["clmmodels.ntamd64.10.0...22621"]):
             raise ValueError("component model identity mismatch")
-        for ss in (x,c):
+        for name, ss in (("CLM-HS80-Extension.inf", x), ("CLM-ApoComponent.inf", c)):
             if assignments(ss["strings"]).get("publisher") != m["review"]["publisher_name"]:
                 raise ValueError("publisher identity mismatch")
+            # Exact prepared sections, aside from reviewed publisher/identity/date.
+            # If the actual package needs other changes, update and independently
+            # review the source template first. Hash approval alone cannot
+            # authorize extra directives, a different CLSID, or disabled PETrust.
+            driverver = assignments(ss["version"]).get("driverver", "")
+            match = re.fullmatch(r"(\d{2}/\d{2}/\d{4}),0\.3\.5\.0", driverver)
+            if not match:
+                raise ValueError("unexpected driver date/version")
+            datetime.strptime(match.group(1), "%m/%d/%Y")
+            component_id = m["review"]["publisher_component_id"]
+            template = read_inf(Path(__file__).with_name(name + ".template"))
+            template = template.replace("@APPROVED_DATE@", match.group(1)).replace("@VERIFIED_PUBLISHER@", m["review"]["publisher_name"]).replace("@APPROVED_COMPONENT_HWID@", component_id).replace("@APPROVED_COMPONENT_ID_WITHOUT_SWC_PREFIX@", component_id[4:])
+            if sections(template) != ss:
+                raise ValueError("reviewed package differs from exact prepared template: " + name)
     except (ValueError, OSError, KeyError) as exc:
         problems.append("candidate structure: " + str(exc))
     return problems

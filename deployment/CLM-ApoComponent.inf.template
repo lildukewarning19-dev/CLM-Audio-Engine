@@ -55,9 +55,9 @@ HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,NumAPOInterfaces,0x00010001,1
 HKR,AudioEngine\AudioProcessingObjects\%ClmClsid%,APOInterface0,,"{FD7F2B29-24D0-4B5C-B177-592C39F9CA10}"
 
 [SignatureAttributes]
-ClmApo.dll=CLM_PETrust
+ClmApo.dll=SignatureAttributes.PETrust
 
-[CLM_PETrust]
+[SignatureAttributes.PETrust]
 PETrust=true
 
 [Strings]
