@@ -36,30 +36,46 @@ try {
     $infverif = Find-WdkTool 'InfVerif.exe' $roots
     $inf2cat = Find-WdkTool 'Inf2Cat.exe' $roots
     if (-not $infverif -or -not $inf2cat) {
-        Write-Host 'Installing pinned official Microsoft WDK NuGet package into temporary CI directory.'
-        $nuget = (Get-Command nuget.exe -ErrorAction Stop).Source
-        $packages = Join-Path $root 'wdk'
-        & $nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -OutputDirectory $packages -Source 'https://api.nuget.org/v3/index.json' -NonInteractive -DirectDownload
-        if ($LASTEXITCODE -ne 0) { throw 'Microsoft WDK package download failed.' }
-        $roots += $packages
-        $infverif = Find-WdkTool 'InfVerif.exe' $roots
-        $inf2cat = Find-WdkTool 'Inf2Cat.exe' $roots
+        # Validate the Microsoft author signature on the exact official NuGet
+        # archive before extracting it. Individual Inf2Cat Authenticode can
+        # return UnknownError for the internal build-tools cert. In this CI
+        # only, the validated outer package supplies cryptographic provenance.
+        # The production driver trust requirements are NOT changed.
+        try {
+            $nuget = (Get-Command nuget.exe -ErrorAction Stop).Source
+            $package = Join-Path $root 'Microsoft.Windows.WDK.x64.10.0.26100.6584.nupkg'
+            Invoke-WebRequest -Uri 'https://api.nuget.org/v3-flatcontainer/microsoft.windows.wdk.x64/10.0.26100.6584/microsoft.windows.wdk.x64.10.0.26100.6584.nupkg' -OutFile $package
+            # Microsoft documented author certificates (2026 update, including
+            # older certificates for previously signed packages).
+            $pins = '3F9001EA83C560D712C24CF213C3D312CB3BFF51EE89435D3430BD06B5D0EECE;AA12DA22A49BCE7D5C1AE64CC1F3D892F150DA76140F210ABD2CBFFCA2C18A27;566A31882BE208BE4422F7CFD66ED09F5D4524A5994F50CCC8B05EC0528C1353;9A1B131BEE0605433056A4EA3815478A8E177961A968C6C0027C1093D1FEB630'
+            & $nuget verify -Signatures $package -CertificateFingerprint $pins -NonInteractive -Verbosity detailed
+            if ($LASTEXITCODE -ne 0) { throw 'Official WDK NuGet author signature did not verify.' }
+            $packages = Join-Path $root 'verified-wdk'
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($package,$packages)
+            Write-Host ('Verified Microsoft WDK package SHA256: ' + (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash)
+            if (-not $infverif) { $infverif = Find-WdkTool 'InfVerif.exe' @($packages) }
+            if (-not $inf2cat) {
+                $candidate = @(Get-ChildItem -LiteralPath $packages -Recurse -Filter Inf2Cat.exe -File | Where-Object FullName -match '[\\/]x86[\\/]')
+                if($candidate.Count -ne 1){ throw 'Unexpected Inf2Cat layout inside verified WDK archive.' }
+                $sig = Get-AuthenticodeSignature -LiteralPath $candidate[0].FullName
+                if($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'Microsoft'){
+                    $inf2cat = $candidate[0].FullName
+                } elseif($sig.Status -eq 'UnknownError' -and $sig.SignerCertificate.Subject -match 'O=Microsoft Corporation'){
+                    Write-Host 'CI ONLY: Inf2Cat individual signature UnknownError; using exact binary in Microsoft author-signed, verified NuGet archive.'
+                    Write-Host ('Individual Authenticode message: ' + $sig.StatusMessage)
+                    $inf2cat = $candidate[0].FullName
+                } else {
+                    throw ('Inf2Cat signature status not accepted: ' + $sig.Status)
+                }
+            }
+        } catch {
+            Write-Warning ('WDK tool provenance unavailable: ' + $_.Exception.Message)
+        }
     }
-    if (-not $infverif -or -not $inf2cat) {
-        # Microsoft's documented WDK 26100.6584 installer for VS2022, on the disposable hosted runner only.
-        Write-Host 'Trying the official signed full WDK installer in CI.'
-        $setup = Join-Path $root 'wdksetup.exe'
-        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2335869' -OutFile $setup
-        $sig = Get-AuthenticodeSignature -LiteralPath $setup
-        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw 'WDK setup publisher signature not verified.' }
-        $proc = Start-Process -FilePath $setup -ArgumentList '/quiet /norestart' -Wait -PassThru
-        if ($proc.ExitCode -ne 0) { throw ('Microsoft WDK installation did not complete: ' + $proc.ExitCode) }
-        $infverif = Find-WdkTool 'InfVerif.exe' $roots
-        $inf2cat = Find-WdkTool 'Inf2Cat.exe' $roots
-    }
-    if (-not $infverif -or -not $inf2cat) { throw 'Trusted InfVerif or Inf2Cat not found. WDK validation was NOT performed.' }
-    Write-Host ('InfVerif version: ' + (Get-Item $infverif).VersionInfo.FileVersion)
-    Write-Host ('Inf2Cat version: ' + (Get-Item $inf2cat).VersionInfo.FileVersion)
+    if ($infverif) { Write-Host ('InfVerif version: ' + (Get-Item $infverif).VersionInfo.FileVersion) }
+    else { Write-Warning 'Trusted InfVerif not available.' }
+    if ($inf2cat) { Write-Host ('Inf2Cat version: ' + (Get-Item $inf2cat).VersionInfo.FileVersion) }
+    else { Write-Warning 'Trusted Inf2Cat not available.' }
     $component = Join-Path $root 'component'
     $extension = Join-Path $root 'extension'
     New-Item -ItemType Directory -Path $component,$extension | Out-Null
@@ -81,17 +97,21 @@ try {
     Copy-Item -LiteralPath $sourceDll -Destination (Join-Path $component 'ClmApo.dll')
     Write-Host 'VALIDATION ONLY: non-target synthetic publisher/model, no actual package qualification.'
     $failures = @()
-    foreach ($inf in @($componentInf,$extensionInf)) {
+    if(-not $infverif){$failures += "InfVerif NOT RUN (tool trust)"}
+    else { foreach ($inf in @($componentInf,$extensionInf)) {
         foreach ($mode in @('/w','/h')) {
             Write-Host "InfVerif $mode $(Split-Path -Leaf $inf)"
             & $infverif $mode /v $inf
             if($LASTEXITCODE -ne 0){$failures += "InfVerif $mode $(Split-Path -Leaf $inf) returned $LASTEXITCODE"}
         }
     }
-    foreach ($dir in @($component,$extension)) {
+    }
+    if(-not $inf2cat){$failures += "Inf2Cat NOT RUN (tool trust)"}
+    else { foreach ($dir in @($component,$extension)) {
         Write-Host "Inf2Cat /nocat $(Split-Path -Leaf $dir)"
         & $inf2cat "/driver:$dir" '/os:10_NI_X64,10_GE_X64' /nocat /verbose
         if($LASTEXITCODE -ne 0){$failures += "Inf2Cat $(Split-Path -Leaf $dir) returned $LASTEXITCODE"}
+    }
     }
     if(@(Get-ChildItem -LiteralPath $component,$extension -Filter '*.cat' -File -Recurse).Count -ne 0){throw 'Unexpected catalog created; fixture will be removed.'}
     if($failures.Count){throw ('WDK syntax fixture failed: ' + ($failures -join '; '))}

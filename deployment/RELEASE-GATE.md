@@ -29,6 +29,8 @@
    No comprar certificado ni registrar una organización sin autorización.
 4. Descargar paquete firmado por el proceso oficial; verificar firma y pertenencia
    de INF/DLL a catálogo, identidad, arquitectura, hash y compatibilidad del modelo.
+   Procedimiento de revisión: [SIGNED-RETURN.md](SIGNED-RETURN.md);
+   verificador de retorno de sólo lectura: VERIFY_SIGNED_RETURN.ps1.
 5. En máquina controlada con Secure Boot e integridad activos, verificar que se
    carga el APO, medir respuesta y latencia; probar micrófono, mejoras OEM,
    cambio de dispositivo, suspensión, bypass y reversión. No iniciar Warzone
