@@ -20,8 +20,10 @@ function Find-WdkTool([string]$Name,[string[]]$Roots) {
         }
     }
     $candidates = @($candidates | Where-Object { $_.FullName -notmatch '[\\/](arm|arm64)[\\/]' } | Sort-Object @{Expression={ if($_.FullName -match '[\\/]x64[\\/]'){0}else{1}}}, @{Expression={$_.VersionInfo.FileVersion};Descending=$true})
+    if(-not $candidates.Count){ Write-Host ('No candidates for ' + $Name) }
     foreach($f in $candidates){
         $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName
+        Write-Host ('Tool candidate: ' + $f.FullName + ' | signature: ' + $sig.Status + ' | signer: ' + $sig.SignerCertificate.Subject)
         if($sig.Status -eq 'Valid' -and $sig.SignerCertificate.Subject -match 'Microsoft'){
             return $f.FullName
         }
@@ -37,9 +39,21 @@ try {
         Write-Host 'Installing pinned official Microsoft WDK NuGet package into temporary CI directory.'
         $nuget = (Get-Command nuget.exe -ErrorAction Stop).Source
         $packages = Join-Path $root 'wdk'
-        & $nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.1 -OutputDirectory $packages -Source 'https://api.nuget.org/v3/index.json' -NonInteractive -DirectDownload
+        & $nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -OutputDirectory $packages -Source 'https://api.nuget.org/v3/index.json' -NonInteractive -DirectDownload
         if ($LASTEXITCODE -ne 0) { throw 'Microsoft WDK package download failed.' }
         $roots += $packages
+        $infverif = Find-WdkTool 'InfVerif.exe' $roots
+        $inf2cat = Find-WdkTool 'Inf2Cat.exe' $roots
+    }
+    if (-not $infverif -or -not $inf2cat) {
+        # Microsoft's documented WDK 26100.6584 installer for VS2022, on the disposable hosted runner only.
+        Write-Host 'Trying the official signed full WDK installer in CI.'
+        $setup = Join-Path $root 'wdksetup.exe'
+        Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2335869' -OutFile $setup
+        $sig = Get-AuthenticodeSignature -LiteralPath $setup
+        if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') { throw 'WDK setup publisher signature not verified.' }
+        $proc = Start-Process -FilePath $setup -ArgumentList '/quiet /norestart' -Wait -PassThru
+        if ($proc.ExitCode -ne 0) { throw ('Microsoft WDK installation did not complete: ' + $proc.ExitCode) }
         $infverif = Find-WdkTool 'InfVerif.exe' $roots
         $inf2cat = Find-WdkTool 'Inf2Cat.exe' $roots
     }
