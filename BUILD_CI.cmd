@@ -23,6 +23,11 @@ cl /nologo /std:c++17 /EHsc /O2 /MT ..\tests\dsp_test.cpp /Fe:clm-dsp-test.exe
 if errorlevel 1 goto FAILED
 clm-dsp-test.exe
 if errorlevel 1 goto FAILED
+echo Building and running synthetic A/B audio test...
+cl /nologo /std:c++17 /EHsc /O2 /MT ..\tests\preview_test.cpp /Fe:clm-preview-test.exe
+if errorlevel 1 goto FAILED
+clm-preview-test.exe
+if errorlevel 1 goto FAILED
 echo Building and running COM smoke test, without installing...
 cl /nologo /std:c++17 /EHsc /O2 /MT /DUNICODE /D_UNICODE ..\tests\apo_smoke.cpp /Fe:apo-smoke.exe /link ole32.lib propsys.lib uuid.lib
 if errorlevel 1 goto FAILED
