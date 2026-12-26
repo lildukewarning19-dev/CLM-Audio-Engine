@@ -1,0 +1,41 @@
+name: CLM Windows x64 development (not installable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify development-only package gates
+        shell: pwsh
+        run: python tests/check_templates.py
+      - name: Compile and run tests without installing an APO
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -no_logo -arch=x64 -host_arch=x64
+          if errorlevel 1 exit /b 1
+          call BUILD_CI.cmd
+      - name: Stage unsigned development artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dev-artifacts | Out-Null
+          Copy-Item build/ClmApo.dll,build/ClmControl.dll,build/CLM-Audio-Engine.exe,build/CLM-Topology-Probe.exe,build/apo-smoke.exe,build/clm-dsp-test.exe dev-artifacts
+          Copy-Item LICENSE dev-artifacts
+          'UNSIGNED DEVELOPMENT BUILD. Do not register or install. Physical binding and official signing are pending.' | Set-Content dev-artifacts/DO-NOT-INSTALL.txt
+          $hashes = @(Get-ChildItem dev-artifacts -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash,@{n='File';e={Split-Path -Leaf $_.Path}})
+          $hashes | Export-Csv -NoTypeInformation dev-artifacts/SHA256.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CLM-0.3.4-unsigned-development-not-installable
+          path: dev-artifacts/
+          if-no-files-found: error
+          retention-days: 7
