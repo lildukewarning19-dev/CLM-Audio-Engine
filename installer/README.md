@@ -9,7 +9,7 @@ transacción contra un backend simulado.
 La compilación autorizada futura contiene todos los archivos necesarios dentro
 de un solo EXE x64. Sólo usa .NET Framework incluido en Windows 11, SetupAPI,
 PnPUtil y APIs del sistema; no requiere VB-Cable, Equalizer APO, Python,
-Visual Studio, SDK ni WDK en la computadora del usuario. Python, PowerShell 7
+Visual Studio, SDK ni WDK en la computadora del usuario. Git, Python, PowerShell 7
 y SignTool son herramientas del equipo de revisión/compilación.
 
 ## Diseño de la primera versión
@@ -25,7 +25,8 @@ y SignTool son herramientas del equipo de revisión/compilación.
   `wdma_usb.inf` versión 10.0.26100.10248, arquitectura AMD64 y build exacto
   de Windows aprobado para la prueba. Este comienzo no limita el DSP a
   Corsair: otras marcas requieren sus propios paquetes/evidencias.
-- No se sobrescribe un CLM previo ni se adopta un paquete preexistente.
+- No se permiten instalaciones/desinstalaciones simultáneas ni se sobrescribe
+  un CLM previo ni se adopta un paquete preexistente.
   Se copian interfaz, puente y paquetes a Program Files. Se usa SetupAPI
   para preparar cada paquete y PnPUtil para solicitar su instalación. El
   registro de recuperación guarda sólo los nombres OEM nuevos devueltos por
@@ -63,7 +64,8 @@ y SignTool son herramientas del equipo de revisión/compilación.
    `physical_release_qualified` hasta verificar todas sus pruebas
    efectivas de reproducción, captura, latencia, estabilidad y reversión.
    Ambos modos exigen paquetes oficiales firmados y revisión del código.
-4. En PowerShell 7 del equipo de revisión:
+4. En un checkout Git sin modificaciones al fuente rastreado, del commit
+   exacto aprobado, con PowerShell 7 del equipo de revisión:
    ```powershell
    ./installer/BUILD_INSTALLER.ps1 `
      -ReleaseReview <revision-privada> `

@@ -14,6 +14,11 @@ param(
 )
 $ErrorActionPreference='Stop'
 $sourceRoot=Split-Path -Parent $PSScriptRoot
+$releaseApproval=Get-Content -LiteralPath $ReleaseReview -Raw | ConvertFrom-Json
+$head=(& git -C $sourceRoot rev-parse HEAD).Trim()
+if($LASTEXITCODE -ne 0 -or $head -cne $releaseApproval.source_commit){throw "Checkout must be the exact independently reviewed source commit."}
+& git -C $sourceRoot diff --quiet HEAD --
+if($LASTEXITCODE -ne 0){throw "Tracked source changes after approval; build blocked."}
 # Existing verifier checks both signed driver catalogs and embedded PE trust policy,
 # signed return hashes and exact reviewed INF/DLL contents.
 & (Join-Path $sourceRoot 'deployment/VERIFY_SIGNED_RETURN.ps1') -UnsignedManifest $UnsignedManifest -UnsignedRoot $UnsignedRoot -ReturnedManifest $ReturnedManifest -ReturnedRoot $ReturnedRoot

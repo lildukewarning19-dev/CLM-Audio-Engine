@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace ClmSetup {
@@ -227,7 +228,18 @@ namespace ClmSetup {
         }
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true,ExactSpelling=true)]
         [return:MarshalAs(UnmanagedType.Bool)] private static extern bool MoveFileExW(string existing,string replacement,uint flags);
-        internal string Install(){
+        private static T Exclusive<T>(Func<T> operation){
+            using(var gate=new Mutex(false,@"Global\CLM.AudioEngine.Setup.Native")){
+                bool acquired=false;
+                try{
+                    try{acquired=gate.WaitOne(0);}catch(AbandonedMutexException){acquired=true;}
+                    if(!acquired)throw new InvalidOperationException("Ya hay otra operación de CLM en curso.");
+                    return operation();
+                }finally{if(acquired)gate.ReleaseMutex();}
+            }
+        }
+        internal string Install(){return Exclusive(InstallCore);}
+        private string InstallCore(){
             Ready();ValidateConfig();CheckNoPanel();Detect(true);NoReparse(Root);
             if(Directory.Exists(Root)||File.Exists(Root)||File.Exists(Shortcut))throw new IOException("Existe una instalación o ruta previa. No se sobrescribirá.");
             using(var k=Registry.LocalMachine.OpenSubKey(ArpKey)){if(k!=null)throw new IOException("Ya existe una instalación registrada.");}
@@ -250,7 +262,8 @@ namespace ClmSetup {
                 throw new IOException("Instalación detenida. Se conserva el registro de recuperación; no se retirarán paquetes dudosos. "+ex.Message,ex);
             }
         }
-        internal string Uninstall(){
+        internal string Uninstall(){return Exclusive(UninstallCore);}
+        private string UninstallCore(){
             Ready();ValidateConfig();CheckNoPanel();NoReparse(Root);
             if(!Exists())throw new InvalidOperationException("No hay una instalación CLM registrada para retirar.");
             var j=Load();
