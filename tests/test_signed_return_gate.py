@@ -40,6 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (signed/"extension").mkdir()
     m = json.loads((ROOT/"deployment/binding-review.json").read_text())
     m["stage"] = "reviewed_unsigned_wdk_candidate"
+    m["source_commit"] = "a"*40
     r = m["review"]
     r.update({
         "physical_evidence_sha256":"a"*64,
@@ -80,7 +81,7 @@ with tempfile.TemporaryDirectory() as tmp:
         sm.write_text(json.dumps(v))
         return g.verify_return(um,unsigned,sm,signed)
     assert not check(s), "pure byte/manifest checks should not claim crypto"
-    for key,value in [("stage","pending"),("signed_return_provenance_reviewed",False),("wdk_on_exact_unsigned_candidate_passed",False),("source_commit",""),("unsigned_review_sha256","c"*64),("signer_cert_sha256",{})]:
+    for key,value in [("stage","pending"),("signed_return_provenance_reviewed",False),("wdk_on_exact_unsigned_candidate_passed",False),("source_commit",""),("source_commit","c"*40),("unsigned_review_sha256","c"*64),("signer_cert_sha256",{})]:
         other=copy.deepcopy(s);other[key]=value;assert check(other),key
     dll=signed/"component/ClmApo.dll"
     original=dll.read_bytes()

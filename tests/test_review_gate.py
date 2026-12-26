@@ -66,6 +66,15 @@ with tempfile.TemporaryDirectory() as td:
     extension.write_text(good)
     m["review"]["approved_unsigned_package_sha256"][extension.name]=old_hash
     assert not gate.verify_package(m,rootdir)
+    component = rootdir/"CLM-ApoComponent.inf"
+    original = component.read_text()
+    component.write_text(original.replace("PETrust=true", "PETrust=false"))
+    old_hash = m["review"]["approved_unsigned_package_sha256"][component.name]
+    m["review"]["approved_unsigned_package_sha256"][component.name] = hashlib.sha256(component.read_bytes()).hexdigest()
+    assert gate.verify_package(m,rootdir), "changed protected signature attribute accepted even with refreshed hash"
+    component.write_text(original)
+    m["review"]["approved_unsigned_package_sha256"][component.name] = old_hash
+    assert not gate.verify_package(m,rootdir)
     (rootdir / gate.PACKAGE_FILES[0]).write_text("modified")
     assert gate.verify_package(m, rootdir)
     (rootdir / "unreviewed.dll").write_text("unexpected file")
